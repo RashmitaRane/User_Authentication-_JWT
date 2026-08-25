@@ -5,6 +5,7 @@ const cors = require("cors");
 const cookieParser = require("cookie-parser");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
+const path = require("path");
 
 require("./database");
 
@@ -14,10 +15,8 @@ const app = express();
 
 const PORT = process.env.PORT || 5000;
 
-
 // Security
 app.use(helmet());
-
 
 // CORS
 app.use(
@@ -26,7 +25,6 @@ app.use(
     credentials: true
   })
 );
-
 
 // JSON
 app.use(express.json());
@@ -37,10 +35,8 @@ app.use(
   })
 );
 
-
 // Cookies
 app.use(cookieParser());
-
 
 // Rate limiting
 const authLimiter = rateLimit({
@@ -54,23 +50,22 @@ const authLimiter = rateLimit({
   legacyHeaders: false
 });
 
+// Serve React frontend
+app.use(express.static(path.join(__dirname, "../frontend/build")));
 
-// Home
-app.get("/", (req, res) => {
-  res.json({
-    success: true,
-    message: "Secure Authentication API is running"
-  });
-});
-
-
-// Authentication routes
+// Authentication API
 app.use(
   "/api/auth",
   authLimiter,
   authRoutes
 );
 
+// Home → React frontend
+app.get("/", (req, res) => {
+  res.sendFile(
+    path.join(__dirname, "../frontend/build/index.html")
+  );
+});
 
 // Error handler
 app.use((err, req, res, next) => {
@@ -82,8 +77,7 @@ app.use((err, req, res, next) => {
   });
 });
 
-
-// Start
+// Start server
 app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
 });
